@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { MessageCircle, MapPin, Plus, Search, X, Flag, Trash2 } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
+import ScrollRow from '../../components/ui/ScrollRow'
 import Avatar, { VerifiedBadge } from '../../components/ui/Avatar'
 import ListState from '../../components/ui/ListState'
 import ReportModal from '../../components/ui/ReportModal'
@@ -17,7 +18,7 @@ export default function Marketplace() {
   const [params, setParams] = useSearchParams()
   const { me, showToast } = useApp()
   const [cat, setCat] = useState('')
-  const [state, setState] = useState('')
+  const [state, setState] = useState(() => (NIGERIAN_STATES.includes(params.get('state')) ? params.get('state') : ''))
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
   const [mine, setMine] = useState(false)
@@ -93,14 +94,14 @@ export default function Marketplace() {
       </div>
 
       {!mine && (
-        <div className="chip-row">
+        <ScrollRow>
           <button className={`chip ${cat === '' ? 'chip--active' : ''}`} onClick={() => setCat('')}>All</button>
           {LISTING_CATEGORIES.map(c => (
             <button key={c.value} className={`chip ${cat === c.value ? 'chip--active' : ''}`} onClick={() => setCat(c.value)}>
               {c.label}
             </button>
           ))}
-        </div>
+        </ScrollRow>
       )}
 
       <div className="listing-grid">

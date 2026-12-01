@@ -71,6 +71,7 @@ api.interceptors.response.use(
 export function errorMessage(err) {
   if (isEmailNotVerified(err)) return 'Please verify your email first. Check your inbox for the 6-digit code.'
   if (err?.response?.status === 429) return 'Too many tries. Please wait a moment and try again.'
+  if (err?.response?.status === 413) return 'That file is too large. Please choose a smaller one (up to 5 MB).'
   const message = err?.response?.data?.message
   if (Array.isArray(message)) return message.join(' ')
   if (typeof message === 'string') return message

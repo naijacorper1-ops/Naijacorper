@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
-  MapPin, CalendarDays, Mail, Settings, LogOut, MoreHorizontal, Flag, VolumeX, Ban, GraduationCap,
+  MapPin, CalendarDays, Mail, Settings, LogOut, MoreHorizontal, Flag, VolumeX, Ban, GraduationCap, Camera,
 } from 'lucide-react'
 import PostList from '../../components/post/PostList'
 import Modal from '../../components/ui/Modal'
@@ -13,12 +13,29 @@ import ReportModal from '../../components/ui/ReportModal'
 import { useApp } from '../../context/AppContext'
 import { api, errorMessage, uploadFile } from '../../lib/api'
 import usePaged from '../../lib/usePaged'
+import { AVATAR_TYPES, shrinkImage } from '../../lib/image'
 import {
   NIGERIAN_STATES, ROLE_LABELS, ROLE_TO_STAGE_LABEL, cleanUsername, joinedLabel,
   labelOf, PROSPECTIVE_INTERESTS, SERVING_INTERESTS,
 } from '../../lib/format'
 
 const TABS = ['Posts', 'Media', 'About']
+
+// PATCH /users/me/avatar (multipart, field "file"). Works for every account
+// type, admins included. Returns the new picture URL. If the answer doesn't
+// carry it directly, the account is read again so the URL is never lost.
+async function uploadMyAvatar(file, refreshMe) {
+  if (!AVATAR_TYPES.includes(file.type)) throw new Error('Please choose a JPG, PNG or WebP picture.')
+  const small = await shrinkImage(file)
+  if (small.size > 5 * 1024 * 1024) throw new Error('The picture must be 5 MB or smaller.')
+  const data = await uploadFile('/users/me/avatar', small, {}, 'patch')
+  const url = data?.avatarUrl ?? data?.profile?.avatarUrl ?? data?.user?.avatarUrl
+  if (url) return url
+  const fresh = await refreshMe()
+  return fresh?.avatarUrl ?? fresh?.profile?.avatarUrl ?? null
+}
+
+const photoError = (err) => (err?.response ? errorMessage(err) : err?.message || errorMessage(err))
 
 export default function Profile() {
   const { handle } = useParams()
@@ -29,7 +46,7 @@ export default function Profile() {
 
 function ProfilePage({ username, fromLink }) {
   const navigate = useNavigate()
-  const { me, signOut, showToast } = useApp()
+  const { me, setMe, refreshMe, signOut, showToast } = useApp()
 
   const [user, setUser] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -38,7 +55,9 @@ function ProfilePage({ username, fromLink }) {
   const [peopleList, setPeopleList] = useState(null) // 'followers' | 'following'
   const [menuOpen, setMenuOpen] = useState(false)
   const [reporting, setReporting] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const menuRef = useRef(null)
+  const photoInput = useRef(null)
 
   const loadProfile = useCallback(() => api.get(`/users/${username}`)
     .then(({ data }) => { setUser(data); setLoadError('') })
@@ -86,6 +105,27 @@ function ProfilePage({ username, fromLink }) {
     }
   }
 
+  // Keeps the profile page and the signed-in user (navbar avatar) in step.
+  const applyAvatar = (avatarUrl) => {
+    setUser(u => (u ? { ...u, avatarUrl } : u))
+    setMe(prev => (prev ? { ...prev, avatarUrl } : prev))
+  }
+
+  const changePhoto = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setPhotoBusy(true)
+    try {
+      applyAvatar(await uploadMyAvatar(file, refreshMe))
+      showToast('Profile picture updated')
+    } catch (err) {
+      showToast(photoError(err))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
   const logOut = async () => {
     await signOut()
     navigate('/signin', { replace: true })
@@ -103,7 +143,19 @@ function ProfilePage({ username, fromLink }) {
       <div className="profile-card">
       <div className="profile-cover" />
       <div className="profile-head">
-        <Avatar user={user} className="profile-avatar" />
+        {isMe ? (
+          <span className={`avatar-edit ${photoBusy ? 'avatar-edit--busy' : ''}`}>
+            <Avatar user={user} className="profile-avatar" />
+            <button className="avatar-edit__btn" disabled={photoBusy} onClick={() => photoInput.current?.click()}
+              title="Change profile picture" aria-label="Change profile picture">
+              <Camera size={14} />
+            </button>
+            <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={changePhoto} />
+            {photoBusy && <span className="avatar-edit__spinner">…</span>}
+          </span>
+        ) : (
+          <Avatar user={user} className="profile-avatar" />
+        )}
         <div className="profile-actions">
           {isMe ? (
             <>
@@ -191,7 +243,7 @@ function ProfilePage({ username, fromLink }) {
 
       {tab === 'Posts' && <PostList paged={posts} acceptNew={acceptNew} emptyText="No posts yet." />}
 
-      {editing && <EditProfile onClose={() => setEditing(false)} onSaved={(updated) => {
+      {editing && <EditProfile onAvatar={applyAvatar} onClose={() => setEditing(false)} onSaved={(updated) => {
         setEditing(false)
         if (fromLink && updated.username !== username) navigate('/profile', { replace: true })
         else loadProfile()
@@ -208,8 +260,8 @@ function ProfilePage({ username, fromLink }) {
   )
 }
 
-function EditProfile({ onClose, onSaved }) {
-  const { me, setMe, showToast } = useApp()
+function EditProfile({ onClose, onSaved, onAvatar }) {
+  const { me, setMe, refreshMe, showToast } = useApp()
   const [form, setForm] = useState({
     fullName: me.fullName, username: me.username, bio: me.bio || '', state: me.state || '',
   })
@@ -243,11 +295,10 @@ function EditProfile({ onClose, onSaved }) {
     setPhotoBusy(true)
     setError('')
     try {
-      const { avatarUrl } = await uploadFile('/users/me/avatar', file, {}, 'patch')
-      setMe(prev => ({ ...prev, avatarUrl }))
+      onAvatar(await uploadMyAvatar(file, refreshMe))
       showToast('Photo updated')
     } catch (err) {
-      setError(errorMessage(err))
+      setError(photoError(err))
     } finally {
       setPhotoBusy(false)
     }
@@ -257,7 +308,7 @@ function EditProfile({ onClose, onSaved }) {
     setPhotoBusy(true)
     try {
       await api.delete('/users/me/avatar')
-      setMe(prev => ({ ...prev, avatarUrl: null }))
+      onAvatar(null)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
