@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Search, Bell, MessageCircle, Bot, Menu } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../../context/AppContext'
@@ -7,20 +7,19 @@ import Avatar from '../ui/Avatar'
 export default function Navbar({ onMenu }) {
   const { me, unread, setAssistantOpen } = useApp()
   const navigate = useNavigate()
-  const location = useLocation()
-  // Keep the box in step with the search page (e.g. after clicking a #tag),
-  // and clear it when leaving search ("adjust state while rendering").
-  const urlQ = location.pathname === '/search'
-    ? new URLSearchParams(location.search).get('q') || ''
-    : ''
-  const [box, setBox] = useState({ urlQ, q: urlQ })
-  if (box.urlQ !== urlQ) setBox({ urlQ, q: urlQ })
-  const q = box.q
-  const setQ = (value) => setBox(b => ({ ...b, q: value }))
+  // The navbar box is the global search (people, #hashtags, places, listings).
+  // It keeps its own text: page-level search boxes (Search page, People to
+  // follow, Community, Marketplace…) never write into it, and it clears itself
+  // once a search is sent, because the Search page shows the query in its own box.
+  const [q, setQ] = useState('')
 
   const submit = (e) => {
     e.preventDefault()
-    if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`)
+    const text = q.trim()
+    if (!text) return
+    navigate(`/search?q=${encodeURIComponent(text)}`)
+    setQ('')
+    e.currentTarget.querySelector('input')?.blur()
   }
 
   return (

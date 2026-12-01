@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
-  BedDouble, UtensilsCrossed, Bus, Hospital, Landmark,
-  Printer, ShoppingCart, Pill, Star, MapPin, Plus,
+  BedDouble, UtensilsCrossed, Soup, ShoppingBasket, Bus, Hospital, Pill, Landmark, Wifi,
+  Printer, ShoppingCart, Flag, Tent, Building2, Briefcase, CalendarDays, MoreHorizontal,
+  Star, MapPin, Plus,
 } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import ListState from '../../components/ui/ListState'
@@ -11,22 +12,36 @@ import { api, errorMessage } from '../../lib/api'
 import { EXPLORE_CATEGORIES, NIGERIAN_STATES, labelOf } from '../../lib/format'
 import usePaged from '../../lib/usePaged'
 
-const TILES = [
-  { value: 'ACCOMMODATION', label: 'Accommodation', icon: BedDouble },
-  { value: 'FOOD', label: 'Food', icon: UtensilsCrossed },
-  { value: 'TRANSPORT', label: 'Transport', icon: Bus },
-  { value: 'HOSPITALS', label: 'Hospitals', icon: Hospital },
-  { value: 'PHARMACIES', label: 'Pharmacies', icon: Pill },
-  { value: 'ATMS', label: 'ATMs & banks', icon: Landmark },
-  { value: 'PRINTING_SERVICES', label: 'Printing', icon: Printer },
-  { value: 'MARKETS', label: 'Markets', icon: ShoppingCart },
-]
-const OTHER = EXPLORE_CATEGORIES.filter(c => !TILES.some(t => t.value === c.value))
+// One icon per backend category (EXPLORE_CATEGORIES in lib/format.js).
+// Every category is shown as the same card in one responsive grid.
+const ICONS = {
+  ACCOMMODATION: BedDouble,
+  FOOD: UtensilsCrossed,
+  RESTAURANTS: Soup,
+  MAMI_MARKET: ShoppingBasket,
+  TRANSPORT: Bus,
+  HOSPITALS: Hospital,
+  PHARMACIES: Pill,
+  ATMS: Landmark,
+  CYBERCAFES: Wifi,
+  PRINTING_SERVICES: Printer,
+  MARKETS: ShoppingCart,
+  NYSC_LOCATIONS: Flag,
+  ORIENTATION_CAMPS: Tent,
+  SECRETARIATS: Building2,
+  PPAS: Briefcase,
+  EVENTS: CalendarDays,
+  OTHER: MoreHorizontal,
+}
+const TILES = EXPLORE_CATEGORIES.map(c => ({ ...c, icon: ICONS[c.value] || MoreHorizontal }))
 
 export default function Explore() {
   const { me, showToast } = useApp()
-  const [cat, setCat] = useState('')
-  const [state, setState] = useState(me.state || '')
+  // ?state= and ?category= let other pages (e.g. State guides) link straight to a filter.
+  const [params] = useSearchParams()
+  const linkedCat = params.get('category')
+  const [cat, setCat] = useState(EXPLORE_CATEGORIES.some(c => c.value === linkedCat) ? linkedCat : '')
+  const [state, setState] = useState(params.has('state') ? params.get('state') : (me.state || ''))
   const [adding, setAdding] = useState(false)
 
   const list = usePaged(async (cursor) => {
@@ -42,12 +57,12 @@ export default function Explore() {
         <div>
           <h1 className="page__title">Explore</h1>
           <p className="page__sub">
-            <MapPin size={15} />{' '}
-            <select className="inline-select" value={state} onChange={(e) => setState(e.target.value)}>
+            <MapPin size={15} />
+            <select className="inline-select" value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
               <option value="">All of Nigeria</option>
               {NIGERIAN_STATES.map(s => <option key={s}>{s}</option>)}
             </select>
-            {' '}— tips from corps members
+            <span className="page__sub-text">Tips from corps members</span>
           </p>
         </div>
         <button className="btn btn--primary btn--sm" onClick={() => setAdding(true)}>
@@ -60,6 +75,7 @@ export default function Explore() {
           <button
             key={value}
             className={`cat-tile ${cat === value ? 'cat-tile--on' : ''}`}
+            aria-pressed={cat === value}
             onClick={() => setCat(c => c === value ? '' : value)}
           >
             <span className="cat-tile__icon"><Icon size={22} /></span>
@@ -67,16 +83,11 @@ export default function Explore() {
           </button>
         ))}
       </div>
-      <div className="chip-row">
-        {OTHER.map(c => (
-          <button key={c.value} className={`chip ${cat === c.value ? 'chip--active' : ''}`}
-            onClick={() => setCat(prev => prev === c.value ? '' : c.value)}>
-            {c.label}
-          </button>
-        ))}
-      </div>
 
-      <h2 className="section-title">{cat ? labelOf(EXPLORE_CATEGORIES, cat) : 'Recommended by corps members'}</h2>
+      <div className="explore-filter">
+        <h2 className="section-title">{cat ? labelOf(EXPLORE_CATEGORIES, cat) : 'Recommended by corps members'}</h2>
+        {cat && <button className="link-btn" onClick={() => setCat('')}>Show all categories</button>}
+      </div>
       <div className="place-list">
         {list.items.map(p => <PlaceRow key={p.id} place={p} />)}
       </div>

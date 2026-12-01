@@ -721,3 +721,124 @@ select.chip { cursor: pointer; }
   .admin-dl dt { font-weight: 600; }
 }
 .drawer__title { font-family: 'Sora', sans-serif; font-size: 19px; font-weight: 700; }
+
+/* ======================================================================
+   Review fixes (Dec 2026)
+   ====================================================================== */
+
+/* Detail page titles (group, post, place) sit on the dark green background. */
+.detail-top { min-width: 0; }
+.detail-title { color: #ffffff; min-width: 0; overflow-wrap: anywhere; }
+.detail-top .icon-btn,
+.back-btn {
+  flex: 0 0 auto; color: #ffffff; background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .22);
+}
+.detail-top .icon-btn:hover,
+.back-btn:hover { background: #ffffff; color: var(--green-700); }
+
+/* Page headers with a button on the right: keep the button on one line and
+   let the subtitle wrap cleanly on small screens. */
+.page__head--row > div { min-width: 0; }
+.page__head--row > .btn { flex: 0 0 auto; white-space: nowrap; }
+.page__sub { flex-wrap: wrap; row-gap: 4px; }
+.page__sub-text { white-space: nowrap; }
+
+/* Horizontal chip rows: scroll sideways, no visible scrollbar on desktop. */
+.scroll-row { position: relative; margin-bottom: 8px; }
+.scroll-row .chip-row { margin-bottom: 0; scroll-behavior: smooth; }
+.scroll-row__btn {
+  position: absolute; top: 50%; transform: translateY(calc(-50% - 3px)); z-index: 2;
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); color: var(--green-700); border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+}
+.scroll-row__btn:hover { background: var(--green-50); }
+.scroll-row__btn--left { left: -6px; }
+.scroll-row__btn--right { right: -6px; }
+@media (min-width: 901px) {
+  .chip-row { scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 0; }
+  .chip-row::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 900px) {
+  .scroll-row__btn { display: none; }
+}
+
+/* Explore: every category uses the same card, in one responsive grid. */
+.cat-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-bottom: 4px; }
+.cat-tile { padding: 16px 8px; gap: 8px; min-width: 0; }
+.cat-tile span:last-child { line-height: 1.25; overflow-wrap: anywhere; }
+.cat-tile__icon { display: grid; place-items: center; }
+.cat-tile--on { box-shadow: inset 0 0 0 1px var(--green-600); color: var(--green-700); font-weight: 600; }
+.explore-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.explore-filter .section-title { margin-bottom: 14px; }
+.explore-filter .link-btn { color: #ffffff; margin-bottom: 14px; }
+@media (max-width: 900px) {
+  .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cat-tile { padding: 12px 6px; font-size: 12px; border-radius: 12px; }
+}
+@media (max-width: 620px) {
+  .page__title { font-size: 23px; }
+  .page__head--row .btn--sm { padding: 7px 12px; }
+}
+@media (max-width: 360px) {
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Profile picture: own profile gets a camera button on the avatar. */
+.avatar-edit { position: relative; flex: 0 0 auto; display: inline-block; border-radius: 50%; }
+.avatar-edit__btn {
+  position: absolute; right: -2px; bottom: 2px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--green-600); color: #fff;
+  border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+.avatar-edit__btn:hover { filter: brightness(1.1); }
+.avatar-edit--busy .avatar { opacity: .55; }
+.avatar-edit__spinner { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; }
+
+/* Groups */
+.group-hero__head { display: flex; align-items: center; gap: 14px; }
+.group-hero__icon { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 16px; }
+.group-hero__icon svg { width: 26px; height: 26px; }
+.group-hero__name { font-family: 'Sora', sans-serif; font-size: 19px; font-weight: 700; display: block; overflow-wrap: anywhere; }
+.group-hero__meta { font-size: 13px; color: var(--muted); }
+.group-hero .avatar-edit { border-radius: 16px; }
+.group-hero .btn-row { flex-wrap: wrap; margin-bottom: 0; }
+.member-role { font-size: 11px; font-weight: 700; color: var(--green-700); background: var(--green-50); border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+
+/* People to follow: in-page search results */
+.people-search__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.people-search__head .link-btn { color: #ffffff; }
+.place__body { min-width: 0; }
+
+/* Events workflow */
+.event__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.event__top .event__date { margin-bottom: 0; }
+.event .btn-row { flex-wrap: wrap; margin-bottom: 0; }
+.event-filters { margin: 4px 0 14px; }
+.events-note { color: #d3e6dc; font-size: 13px; margin: 0 0 12px; }
+.events-pending { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #8a6200; background: #fff4d6; border-radius: 8px; padding: 6px 10px; }
+.callout .link-btn { color: var(--green-700); text-decoration: underline; }
+
+/* State guides */
+.guide-select { padding: 8px 12px; font-size: 14px; flex: 0 0 auto; }
+.guide-hero h2 { display: flex; align-items: center; gap: 8px; }
+.guide-hero--empty p { max-width: 620px; line-height: 1.55; }
+.guide-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.guide-fact { background: rgba(255, 255, 255, .14); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.guide-fact span { font-size: 12px; opacity: .85; }
+.guide-fact strong { font-size: 15px; }
+.guide-card--tips { margin-top: 14px; }
+.guide-grid--general { margin-top: 14px; }
+.guide-list { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.guide-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.guide-link { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; transition: border-color .15s, transform .1s; }
+.guide-link:hover { border-color: var(--green-600); transform: translateY(-1px); }
+.guide-link .guide-card__icon { margin-bottom: 0; flex: 0 0 40px; }
+.guide-link strong { display: block; font-size: 14px; }
+.guide-link small { display: block; font-size: 12px; color: var(--muted); }
+.guide-footnote { color: #bfd8cc; font-size: 12.5px; margin-top: 18px; }
+@media (max-width: 620px) {
+  .guide-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-links { grid-template-columns: 1fr; }
+}

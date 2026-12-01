@@ -4,6 +4,7 @@ import { Briefcase, GraduationCap, Award, ArrowRight, Calendar } from 'lucide-re
 import Modal from '../../components/ui/Modal'
 import { useApp } from '../../context/AppContext'
 import { opportunities, opportunityFilters } from '../../data/mock'
+import ScrollRow from '../../components/ui/ScrollRow'
 
 const ICONS = { Jobs: Briefcase, Internships: Briefcase, Scholarships: Award, Training: GraduationCap }
 
@@ -21,14 +22,14 @@ export default function Opportunities() {
         <p className="page__sub">Jobs, internships, training and professional opportunities</p>
       </header>
 
-      <div className="chip-row">
+      <ScrollRow>
         {opportunityFilters.map(f => (
           <button key={f} className={`chip ${filter === f ? 'chip--active' : ''}`} onClick={() => setFilter(f)}>
             {f}
           </button>
         ))}
         <Link to="/events" className="chip"><Calendar size={13} /> Events</Link>
-      </div>
+      </ScrollRow>
 
       <div className="opp-list">
         {items.map((o) => {

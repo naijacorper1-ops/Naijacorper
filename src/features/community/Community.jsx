@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Users, ArrowRight, Plus, Search } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import ListState from '../../components/ui/ListState'
@@ -8,10 +8,14 @@ import { api, errorMessage } from '../../lib/api'
 import { NIGERIAN_STATES } from '../../lib/format'
 import usePaged from '../../lib/usePaged'
 import { TrendingTags } from '../home/HomeFeed'
+import ScrollRow from '../../components/ui/ScrollRow'
 
 export default function Community() {
   const { me, showToast } = useApp()
-  const [scope, setScope] = useState('') // '' = national, 'mine' = my groups, else a state
+  const [params] = useSearchParams()
+  const linkedState = params.get('state')
+  // '' = national, 'mine' = my groups, else a state (?state= preselects one)
+  const [scope, setScope] = useState(NIGERIAN_STATES.includes(linkedState) ? linkedState : '')
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -55,7 +59,7 @@ export default function Community() {
         </button>
       </header>
 
-      <div className="chip-row">
+      <ScrollRow>
         {scopes.map(s => (
           <button key={s.id || 'national'} className={`chip ${scope === s.id ? 'chip--active' : ''}`} onClick={() => setScope(s.id)}>
             {s.label}
@@ -66,7 +70,7 @@ export default function Community() {
           <option value="">Other state…</option>
           {NIGERIAN_STATES.map(s => <option key={s}>{s}</option>)}
         </select>
-      </div>
+      </ScrollRow>
 
       <TrendingTags title="Trending this week" />
 
