@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal'
 import PersonRow from '../../components/ui/PersonRow'
 import ListState from '../../components/ui/ListState'
 import ReportModal from '../../components/ui/ReportModal'
+import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { useApp } from '../../context/AppContext'
 import { api, errorMessage, uploadFile } from '../../lib/api'
 import { NIGERIAN_STATES } from '../../lib/format'
@@ -25,6 +26,7 @@ function GroupPage({ slug }) {
   const [showMembers, setShowMembers] = useState(false)
   const [reporting, setReporting] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
   const photoInput = useRef(null)
 
@@ -61,15 +63,11 @@ function GroupPage({ slug }) {
     }
   }
 
+  // Runs from the confirmation modal; an error keeps the modal open and shows there.
   const deleteGroup = async () => {
-    if (!window.confirm(`Delete "${group.name}" and all its posts? This cannot be undone.`)) return
-    try {
-      await api.delete(`/groups/${group.id}`)
-      showToast('Group deleted')
-      navigate('/community', { replace: true })
-    } catch (err) {
-      showToast(errorMessage(err))
-    }
+    await api.delete(`/groups/${group.id}`)
+    showToast('Group deleted')
+    navigate('/community', { replace: true })
   }
 
   // PATCH /groups/{group}/avatar (owner only), multipart field "file".
@@ -155,7 +153,7 @@ function GroupPage({ slug }) {
             </button>
           )}
           {isOwner
-            ? <button className="btn btn--ghost btn--sm" onClick={deleteGroup}><Trash2 size={15} /> Delete group</button>
+            ? <button className="btn btn--ghost btn--sm" onClick={() => setConfirmingDelete(true)}><Trash2 size={15} /> Delete group</button>
             : <button className="btn btn--ghost btn--sm" onClick={toggleJoin}>{group.isMember ? 'Leave group' : 'Join group'}</button>}
           {!isOwner && <button className="btn btn--ghost btn--sm" onClick={() => setReporting(true)} aria-label="Report group"><Flag size={15} /></button>}
         </div>
@@ -175,6 +173,25 @@ function GroupPage({ slug }) {
             showToast('Group updated')
           }}
           photo={{ busy: photoBusy, pick: () => photoInput.current?.click() }}
+        />
+      )}
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Delete this group?"
+          danger
+          confirmLabel="Delete group"
+          message={(
+            <>
+              <p>You're about to delete <strong>{group.name}</strong>.</p>
+              <ul>
+                <li>All posts in the group are deleted with it.</li>
+                <li>Members lose access straight away.</li>
+                <li>This cannot be undone.</li>
+              </ul>
+            </>
+          )}
+          onConfirm={deleteGroup}
+          onClose={() => setConfirmingDelete(false)}
         />
       )}
       {reporting && <ReportModal title="Report group" targetType="GROUP" targetId={group.id} onClose={() => setReporting(false)} />}

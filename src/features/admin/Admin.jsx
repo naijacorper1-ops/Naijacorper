@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet } from 'react-router-dom'
-import { LayoutDashboard, BadgeCheck, Flag, Users, FileText, ScrollText, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, BadgeCheck, Flag, Users, FileText, ScrollText, ShieldCheck, ClipboardCheck } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { api, errorMessage } from '../../lib/api'
 
@@ -8,6 +8,7 @@ const TABS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/verifications', label: 'Verifications', icon: BadgeCheck, count: 'pendingVerifications' },
   { to: '/admin/reports', label: 'Reports', icon: Flag, count: 'pendingReports' },
+  { to: '/admin/approvals', label: 'Approvals', icon: ClipboardCheck, count: ['pendingEvents', 'pendingOpportunities'] },
   { to: '/admin/users', label: 'Users', icon: Users },
   { to: '/admin/content', label: 'Content', icon: FileText },
   { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
@@ -42,13 +43,17 @@ export default function Admin() {
       </header>
 
       <nav className="admin-tabs">
-        {TABS.map(({ to, label, icon: Icon, end, count }) => (
-          <NavLink key={to} to={to} end={end} className="admin-tab">
-            <Icon size={16} />
-            <span>{label}</span>
-            {count && adminCounts?.[count] > 0 && <span className="admin-tab__count">{adminCounts[count]}</span>}
-          </NavLink>
-        ))}
+        {TABS.map(({ to, label, icon: Icon, end, count }) => {
+          // A tab can add up several counters (Approvals = events + opportunities).
+          const n = [].concat(count || []).reduce((sum, key) => sum + (Number(adminCounts?.[key]) || 0), 0)
+          return (
+            <NavLink key={to} to={to} end={end} className="admin-tab">
+              <Icon size={16} />
+              <span>{label}</span>
+              {n > 0 && <span className="admin-tab__count">{n}</span>}
+            </NavLink>
+          )
+        })}
       </nav>
 
       <Outlet context={{ stats, statsError, reloadStats }} />

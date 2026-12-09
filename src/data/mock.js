@@ -1,32 +1,6 @@
 // Sample data for the screens the backend does not cover yet:
-// Opportunities, Events, PPA reviews, State guides and the Assistant.
-// Everything else now comes from the API.
-
-export const opportunities = [
-  { id: 'o1', type: 'Jobs', title: 'Frontend Developer (Entry)', org: 'Paystack', loc: 'Remote · Nigeria', meta: 'Full-time · ₦300k–450k', desc: 'Join a small product team building payment experiences. React experience required.' },
-  { id: 'o2', type: 'Internships', title: 'Data Analyst Intern', org: 'Andela', loc: 'Lagos', meta: '6 months · Stipend', desc: 'Support the analytics team with dashboards and reporting. SQL a plus.' },
-  { id: 'o3', type: 'Scholarships', title: 'Tech4Dev Women Scholarship', org: 'Tech4Dev', loc: 'Online', meta: 'Applications open', desc: 'Fully-funded training scholarship for women in tech.' },
-  { id: 'o4', type: 'Training', title: 'Product Design Bootcamp', org: 'AltSchool', loc: 'Hybrid', meta: 'Weekends · Certificate', desc: 'Learn product design fundamentals over 8 weekends.' },
-]
-
-export const opportunityFilters = ['All', 'Jobs', 'Internships', 'Scholarships', 'Training']
-
-export const events = [
-  { id: 'e1', title: 'Tech Corps Meetup', org: 'NaijaCorper', date: 'Sat, 14 Sep · 2:00 PM', loc: 'Ibadan, Oyo', going: 62, desc: 'Meet other tech corps members in Oyo. Lightning talks, jollof and networking.' },
-  { id: 'e2', title: 'CDS Career Fair', org: 'NYSC Lagos', date: 'Fri, 20 Sep · 10:00 AM', loc: 'Alausa, Lagos', going: 140, desc: 'Recruiters, startups and training providers under one roof.' },
-  { id: 'e3', title: 'NYSC Entrepreneurs Mixer', org: 'NYSC Entrepreneurs', date: 'Sun, 22 Sep · 4:00 PM', loc: 'Enugu', going: 45, desc: 'For corps members building businesses during service.' },
-]
-
-export const ppas = [
-  { id: 'ppa1', name: 'Paystack', loc: 'Lagos', rating: 4.6, reviews: 31, env: 'Excellent', learning: 'High', workload: 'Moderate',
-    review: 'Great mentorship and real projects. They treat corps members like full staff.' },
-  { id: 'ppa2', name: 'First Bank (Branch)', loc: 'Ibadan', rating: 3.8, reviews: 44, env: 'Good', learning: 'Moderate', workload: 'High',
-    review: 'Structured but busy. Good if you want banking experience.' },
-  { id: 'ppa3', name: 'State Secretariat', loc: 'Enugu', rating: 3.2, reviews: 27, env: 'Average', learning: 'Low', workload: 'Light',
-    review: 'Relaxed but not much to learn. Good for people with side projects.' },
-  { id: 'ppa4', name: 'Andela', loc: 'Remote', rating: 4.4, reviews: 18, env: 'Great', learning: 'High', workload: 'Moderate',
-    review: 'Remote-friendly, strong engineering culture.' },
-]
+// State guides (see stateGuides.js) and the Assistant.
+// Opportunities, Events and PPA reviews now come from the API.
 
 export const stateGuides = [
   { state: 'Lagos', tagline: 'Fast, expensive, full of opportunity',

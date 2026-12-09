@@ -1,139 +1,128 @@
-// Events data layer.
+// Events API (see the "events" section of the API docs).
 //
-// The Events backend is not built yet, so these functions keep events in
-// memory (they reset on page reload). Every screen goes through this file
-// only, so integrating the API later means replacing the bodies below with
-// the `api` calls in the comments — the pages don't need to change.
+// Who may create: admins (published at once), verified corps members,
+// recruiters and businesses with a verified email (saved as PENDING until an
+// admin approves). PENDING / REJECTED / REMOVED events are only visible to
+// their organizer and admins.
 //
-// Event shape the screens expect:
-// {
-//   id: string,
-//   title: string,              // 3–120 chars
-//   description: string,        // up to 2000 chars
-//   startsAt: ISO date string,
-//   endsAt?: ISO date string | null,
-//   venue: string,              // e.g. "Alausa Secretariat"
-//   state: string,              // one of NIGERIAN_STATES
-//   organizer: string,          // display name, e.g. "NYSC Lagos" or "Tech CDS group"
-//   status: 'PENDING' | 'PUBLISHED' | 'REJECTED',
-//   rejectionReason?: string | null,
-//   createdBy: { id, username, fullName, role, isVerified, avatarUrl },
-//   goingCount: number,
-//   isGoing: boolean,           // for the signed-in user
-//   createdAt: ISO date string,
-//   reviewedAt?: ISO date string | null,
-// }
-//
-// Rules (to be enforced by the backend; mirrored here for the UI):
-//   - Admins and verified corps members can create events.
-//   - Admin-created events are PUBLISHED immediately.
-//   - Corps-member events start as PENDING and are only visible to their
-//     creator and to admins until an admin approves (PUBLISHED) or rejects.
+// Statuses: PENDING | PUBLISHED | REJECTED | CANCELLED | REMOVED
+import { api, uploadFile } from '../../lib/api'
+import { pickList, pickOne } from '../../lib/content'
+import { shrinkImage } from '../../lib/image'
 
-import { events as seed } from '../../data/mock'
+const page = (data) => ({ items: pickList(data, 'events', 'items'), nextCursor: data?.nextCursor ?? null })
+const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null))
 
-export function canCreateEvents(user) {
-  if (!user) return false
-  return user.role === 'ADMIN' || !!user.isVerified
+// ---------- reading an event ----------
+
+export const goingCount = (e) => e?.rsvpCount ?? e?.goingCount ?? 0
+
+// viewerRsvp may be a boolean or an object; either way truthy means "going".
+export function isGoing(e) {
+  const v = e?.viewerRsvp ?? e?.isGoing
+  if (v && typeof v === 'object') return v.going !== false
+  return !!v
 }
 
-const day = 24 * 60 * 60 * 1000
-const seedDate = (daysAhead, hour) => {
-  const d = new Date(Date.now() + daysAhead * day)
-  d.setHours(hour, 0, 0, 0)
-  return d.toISOString()
+export const hasEnded = (e) => !!e?.endsAt && new Date(e.endsAt) < new Date()
+export const isLive = (e) => e?.status === 'PUBLISHED' && !hasEnded(e)
+
+export function placeOf(e) {
+  if (e?.format === 'VIRTUAL') return 'Online'
+  const where = [e?.venue, e?.city, e?.lga, e?.state].filter(Boolean)
+  // Don't repeat the same word ("Ibadan, Ibadan").
+  const unique = where.filter((w, i) => where.findIndex(x => x.toLowerCase() === w.toLowerCase()) === i)
+  const text = unique.join(', ')
+  return e?.format === 'HYBRID' ? `${text || 'Venue TBA'} + online` : text
 }
 
-let store = seed.map((e, i) => ({
-  id: e.id,
-  title: e.title,
-  description: e.desc,
-  startsAt: seedDate(7 * (i + 1), [14, 10, 16][i] ?? 12),
-  endsAt: null,
-  venue: e.loc.split(',')[0].trim(),
-  state: (e.loc.split(',')[1] || e.loc).trim(),
-  organizer: e.org,
-  status: 'PUBLISHED',
-  rejectionReason: null,
-  createdBy: { id: 'seed', username: 'naijacorper', fullName: 'NaijaCorper', role: 'ADMIN' },
-  goingCount: e.going,
-  isGoing: false,
-  createdAt: new Date().toISOString(),
-  reviewedAt: null,
-}))
+// ---------- everyone ----------
 
-const wait = (value) => new Promise(resolve => setTimeout(() => resolve(structuredClone(value)), 150))
-const byDate = (a, b) => new Date(a.startsAt) - new Date(b.startsAt)
-
-// GET /events?state=&cursor=   → { events, nextCursor }   (PUBLISHED only)
-export function listPublishedEvents({ state } = {}) {
-  const list = store
-    .filter(e => e.status === 'PUBLISHED' && (!state || e.state === state))
-    .sort(byDate)
-  return wait({ events: list, nextCursor: null })
+// GET /events  when: upcoming (default) | past | all
+export async function listEvents({ when, category, format, state, q, cursor }) {
+  const { data } = await api.get('/events', { params: clean({ when, category, format, state, q, cursor }) })
+  return page(data)
 }
 
-// GET /events/mine   → { events, nextCursor }   (every status, newest first)
-export function listMyEvents(me) {
-  const list = store
-    .filter(e => e.createdBy.id === me.id)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-  return wait({ events: list, nextCursor: null })
+// GET /events/mine  (every status)
+export async function listMyEvents({ status, cursor }) {
+  const { data } = await api.get('/events/mine', { params: clean({ status, cursor }) })
+  return page(data)
 }
 
-// GET /admin/events?status=PENDING   → { events, nextCursor }   (admin only)
-export function listPendingEvents() {
-  const list = store.filter(e => e.status === 'PENDING').sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
-  return wait({ events: list, nextCursor: null })
+// GET /events/going  (includes cancelled ones)
+export async function listGoing({ cursor }) {
+  const { data } = await api.get('/events/going', { params: clean({ cursor }) })
+  return page(data)
 }
 
-// POST /events   body: { title, description, startsAt, endsAt?, venue, state, organizer }
-// → the created event (PUBLISHED for admins, PENDING for corps members)
-export function createEvent(body, me) {
-  if (!canCreateEvents(me)) return Promise.reject(new Error('Only admins and verified corps members can create events.'))
-  const isAdmin = me.role === 'ADMIN'
-  const event = {
-    id: `local-${Date.now()}`,
-    ...body,
-    endsAt: body.endsAt || null,
-    status: isAdmin ? 'PUBLISHED' : 'PENDING',
-    rejectionReason: null,
-    createdBy: {
-      id: me.id, username: me.username, fullName: me.fullName, role: me.role,
-      isVerified: me.isVerified, avatarUrl: me.avatarUrl ?? null,
-    },
-    goingCount: 0,
-    isGoing: false,
-    createdAt: new Date().toISOString(),
-    reviewedAt: isAdmin ? new Date().toISOString() : null,
-  }
-  store = [event, ...store]
-  return wait(event)
+export async function getEvent(id) {
+  const { data } = await api.get(`/events/${id}`)
+  return pickOne(data, 'event')
 }
 
-// PATCH /admin/events/{id}/decision   body: { decision: 'APPROVE' | 'REJECT', reason? }
-export function reviewEvent(id, decision, reason) {
-  store = store.map(e => (e.id === id
-    ? {
-        ...e,
-        status: decision === 'APPROVE' ? 'PUBLISHED' : 'REJECTED',
-        rejectionReason: decision === 'REJECT' ? (reason || null) : null,
-        reviewedAt: new Date().toISOString(),
-      }
-    : e))
-  return wait(store.find(e => e.id === id))
+// POST /events -> the event (PUBLISHED for admins, PENDING for everyone else)
+export async function createEvent(body) {
+  const { data } = await api.post('/events', body)
+  return pickOne(data, 'event')
 }
 
-// DELETE /events/{id}   (creator or admin)
-export function deleteEvent(id) {
-  store = store.filter(e => e.id !== id)
-  return wait({ ok: true })
+// PATCH /events/{id}  (a non-admin edit sends it back to PENDING)
+export async function updateEvent(id, body) {
+  const { data } = await api.patch(`/events/${id}`, body)
+  return pickOne(data, 'event')
 }
 
-// POST /events/{id}/rsvp   and   DELETE /events/{id}/rsvp
-export function setGoing(id, going) {
-  store = store.map(e => (e.id === id && e.isGoing !== going
-    ? { ...e, isGoing: going, goingCount: e.goingCount + (going ? 1 : -1) }
-    : e))
-  return wait(store.find(e => e.id === id))
+// POST /events/{id}/cancel  (organizer, live events only)
+export async function cancelEvent(id, reason) {
+  const { data } = await api.post(`/events/${id}/cancel`, reason ? { reason } : {})
+  return pickOne(data, 'event')
+}
+
+// DELETE /events/{id}  (organizer; a live event must be cancelled first)
+export async function deleteEvent(id) {
+  await api.delete(`/events/${id}`)
+}
+
+// POST|DELETE /events/{id}/rsvp -> { going, rsvpCount }
+export async function setGoing(id, going) {
+  const { data } = going ? await api.post(`/events/${id}/rsvp`) : await api.delete(`/events/${id}/rsvp`)
+  return data
+}
+
+// GET /events/{id}/attendees  (organizer and admins) -> { attendees: [{ user, rsvpAt }], total, nextCursor }
+export async function listAttendees(id, cursor) {
+  const { data } = await api.get(`/events/${id}/attendees`, { params: clean({ cursor, pageSize: 50 }) })
+  return { items: pickList(data, 'attendees'), total: data?.total, nextCursor: data?.nextCursor ?? null }
+}
+
+// POST /uploads/event-cover (JPG, PNG, GIF or WebP up to 8 MB) -> url
+export async function uploadCover(file) {
+  const small = file.type === 'image/gif' ? file : await shrinkImage(file, { max: 1600 })
+  const data = await uploadFile('/uploads/event-cover', small)
+  return data.url
+}
+
+// ---------- admins ----------
+
+// GET /admin/events  status=PENDING is the approval queue (oldest first)
+export async function listAdminEvents({ status, category, q, cursor }) {
+  const { data } = await api.get('/admin/events', { params: clean({ status, category, q, cursor }) })
+  return page(data)
+}
+
+// PATCH /admin/events/{id}/decision  { decision: APPROVE | REJECT, reason? }
+export async function decideEvent(id, decision, reason) {
+  const { data } = await api.patch(`/admin/events/${id}/decision`, reason ? { decision, reason } : { decision })
+  return data
+}
+
+// PATCH /admin/events/{id}/remove  { reason }  (required; the organizer and attendees are told)
+export async function removeEvent(id, reason) {
+  await api.patch(`/admin/events/${id}/remove`, { reason })
+}
+
+// PATCH /admin/events/{id}/restore  { reason? }
+export async function restoreEvent(id, reason) {
+  await api.patch(`/admin/events/${id}/restore`, reason ? { reason } : {})
 }

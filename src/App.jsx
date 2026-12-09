@@ -29,6 +29,7 @@ import AdminReports from './features/admin/AdminReports'
 import AdminUsers from './features/admin/AdminUsers'
 import AdminContent from './features/admin/AdminContent'
 import AdminAudit from './features/admin/AdminAudit'
+import AdminApprovals from './features/admin/AdminApprovals'
 import { useApp } from './context/AppContext'
 import './App.css'
 
@@ -82,6 +83,7 @@ export default function App() {
           <Route index element={<AdminOverview />} />
           <Route path="verifications" element={<AdminVerifications />} />
           <Route path="reports" element={<AdminReports />} />
+          <Route path="approvals" element={<AdminApprovals />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="content" element={<AdminContent />} />
           <Route path="audit" element={<AdminAudit />} />
