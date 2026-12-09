@@ -1,5 +1,5 @@
 import { Link, useOutletContext } from 'react-router-dom'
-import { BadgeCheck, Flag } from 'lucide-react'
+import { BadgeCheck, Flag, Calendar, Briefcase } from 'lucide-react'
 import { words } from './adminFormat'
 
 function Stat({ label, value, sub }) {
@@ -67,6 +67,25 @@ export default function AdminOverview() {
             <span>{needsAttention.pendingReports === 1 ? 'report' : 'reports'} to review</span>
           </div>
         </Link>
+        {/* Shown when the stats include the event / opportunity queues. */}
+        {needsAttention.pendingEvents != null && (
+          <Link to="/admin/approvals?tab=events" className={`admin-attn ${needsAttention.pendingEvents ? 'admin-attn--hot' : ''}`}>
+            <Calendar size={22} />
+            <div>
+              <strong>{needsAttention.pendingEvents}</strong>
+              <span>{needsAttention.pendingEvents === 1 ? 'event' : 'events'} to approve</span>
+            </div>
+          </Link>
+        )}
+        {needsAttention.pendingOpportunities != null && (
+          <Link to="/admin/approvals?tab=opportunities" className={`admin-attn ${needsAttention.pendingOpportunities ? 'admin-attn--hot' : ''}`}>
+            <Briefcase size={22} />
+            <div>
+              <strong>{needsAttention.pendingOpportunities}</strong>
+              <span>{needsAttention.pendingOpportunities === 1 ? 'opportunity' : 'opportunities'} to approve</span>
+            </div>
+          </Link>
+        )}
       </div>
 
       <div className="admin-stats">

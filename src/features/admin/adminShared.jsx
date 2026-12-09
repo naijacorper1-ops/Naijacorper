@@ -7,7 +7,7 @@ import { words } from './adminFormat'
 
 export function StatusPill({ value }) {
   const tone = {
-    PENDING: 'warn', AVAILABLE: 'ok', VERIFIED: 'ok', REVIEWED: 'ok', active: 'ok',
+    PENDING: 'warn', AVAILABLE: 'ok', OPEN: 'ok', PUBLISHED: 'ok', CLOSED: 'muted', CANCELLED: 'muted', VERIFIED: 'ok', REVIEWED: 'ok', active: 'ok',
     REJECTED: 'bad', REMOVED: 'bad', inactive: 'bad', DISMISSED: 'muted', SOLD: 'muted', UNVERIFIED: 'muted',
   }[value] || 'muted'
   return <span className={`pill pill--${tone}`}>{words(value)}</span>
@@ -18,7 +18,7 @@ export function StatusPill({ value }) {
 export function ReasonDialog({
   title, message, confirmLabel = 'Confirm', danger = false,
   reasonLabel = 'Reason (saved in the audit log)', reasonRequired = false, minLength = 0,
-  placeholder = '', onConfirm, onClose, children,
+  placeholder = '', maxLength = 500, onConfirm, onClose, children,
 }) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,7 +44,7 @@ export function ReasonDialog({
       {children}
       <div className="form-grid form-grid--single">
         <label className="field"><span>{reasonLabel}{reasonRequired ? '' : ' (optional)'}</span>
-          <textarea rows={3} maxLength={500} placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <textarea rows={3} maxLength={maxLength} placeholder={placeholder} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       </div>
       {error && <p className="form-error">{error}</p>}

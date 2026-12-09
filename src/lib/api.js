@@ -70,6 +70,10 @@ api.interceptors.response.use(
 // Turns an API error into one readable sentence for the UI.
 export function errorMessage(err) {
   if (isEmailNotVerified(err)) return 'Please verify your email first. Check your inbox for the 6-digit code.'
+  // Opportunities, events and PPA reviews answer 403 with one of these codes.
+  const code = err?.response?.status === 403 ? err.response.data?.code : null
+  if (code === 'VERIFICATION_REQUIRED') return 'You need the verified corps member badge for this. Ask an admin to verify your account first.'
+  if (code === 'ROLE_NOT_ALLOWED') return 'Your account type cannot do this.'
   if (err?.response?.status === 429) return 'Too many tries. Please wait a moment and try again.'
   if (err?.response?.status === 413) return 'That file is too large. Please choose a smaller one (up to 5 MB).'
   const message = err?.response?.data?.message

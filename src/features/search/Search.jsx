@@ -7,7 +7,8 @@ import SuggestedPeople from '../../components/ui/SuggestedPeople'
 import { api, errorMessage } from '../../lib/api'
 import { EXPLORE_CATEGORIES, labelOf, naira } from '../../lib/format'
 import usePaged from '../../lib/usePaged'
-import { opportunities } from '../../data/mock'
+import { pickList } from '../../lib/content'
+import { OpportunityRow } from '../opportunities/Opportunities'
 
 // What the search box understands:
 //   #tag   -> posts with that hashtag
@@ -83,6 +84,7 @@ function TagResults({ tag }) {
 // so one slow or broken service doesn't hide the other results.
 function AllResults({ query }) {
   const { kind, term } = query
+  const navigate = useNavigate()
   const [results, setResults] = useState(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -102,8 +104,9 @@ function AllResults({ query }) {
       run(everything, () => api.get('/groups', { params: { q: term.slice(0, 60), pageSize: 10 } }), d => d.groups),
       run(everything, () => api.get('/explore', { params: { q: term.slice(0, 60), pageSize: 10 } }), d => d.entries),
       run(everything, () => api.get('/marketplace/listings', { params: { q: term.slice(0, 60), pageSize: 10 } }), d => d.listings),
-    ]).then(([people, tags, groups, places, listings]) => {
-      if (!cancelled) setResults({ people, tags, groups, places, listings })
+      run(everything, () => api.get('/opportunities', { params: { q: term.slice(0, 60), pageSize: 10 } }), d => pickList(d, 'opportunities')),
+    ]).then(([people, tags, groups, places, listings, opportunities]) => {
+      if (!cancelled) setResults({ people, tags, groups, places, listings, opportunities })
     })
     return () => { cancelled = true }
   }, [kind, term, attempt])
@@ -118,12 +121,9 @@ function AllResults({ query }) {
   }
   if (!results) return <div className="empty">Searching…</div>
 
-  const lower = term.toLowerCase()
-  const opps = kind === 'all'
-    ? opportunities.filter(o => o.title.toLowerCase().includes(lower) || o.org.toLowerCase().includes(lower))
-    : []
-  const { people, tags, groups, places, listings } = results
-  const sections = [people, tags, groups, places, listings]
+  const { people, tags, groups, places, listings, opportunities } = results
+  const opps = opportunities.items
+  const sections = [people, tags, groups, places, listings, opportunities]
   const failed = sections.filter(s => s.error)
   const ran = sections.filter(s => !s.skipped)
   const found = sections.some(s => s.items.length) || opps.length > 0
@@ -227,13 +227,7 @@ function AllResults({ query }) {
           <h2 className="section-title">Opportunities</h2>
           <div className="opp-list">
             {opps.map(o => (
-              <div key={o.id} className="opp">
-                <div className="opp__body">
-                  <span className="chip chip--soft">{o.type}</span>
-                  <span className="opp__title">{o.title}</span>
-                  <span className="opp__org">{o.org} · {o.loc}</span>
-                </div>
-              </div>
+              <OpportunityRow key={o.id} item={o} onView={() => navigate(`/opportunities?id=${o.id}`)} />
             ))}
           </div>
         </>
